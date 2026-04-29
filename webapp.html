@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Создание чека</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<!-- СКРИПТ ТЕЛЕГРАМА -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+    :root {
+        --primary-color: rgb(61, 210, 186);
+        --primary-dark: #1d9d8b;
+        --bg-gray: #f8fafc;
+        --text-main: #334155;
+    }
+
+    body { 
+        font-family: 'Inter', sans-serif; 
+        margin: 0; 
+        padding: 0; 
+        background: var(--bg-gray); 
+        color: var(--text-main); 
+    }
+
+    /* АДАПТИРОВАННАЯ ПАНЕЛЬ ДЛЯ ТЕЛЕГРАМА (на весь экран телефона) */
+    .admin-panel {
+        width: 100%; 
+        background: #fff; 
+        padding: 20px;
+        box-sizing: border-box;
+        min-height: 100vh;
+    }
+
+    .admin-panel h2 { 
+        margin: 0 0 20px 0; 
+        font-size: 20px; 
+        color: var(--primary-dark); 
+        border-bottom: 2px solid var(--primary-color); 
+        padding-bottom: 10px; 
+    }
+
+    .admin-field { margin-bottom: 15px; }
+    
+    .admin-field label { 
+        display: block; 
+        font-size: 13px; 
+        color: #64748b; 
+        margin-bottom: 6px; 
+        font-weight: 600; 
+    }
+    
+    .admin-field input, .admin-field textarea, .admin-field select { 
+        width: 100%; 
+        padding: 12px; 
+        border: 1px solid #cbd5e1; 
+        border-radius: 8px; 
+        box-sizing: border-box; 
+        font-size: 14px; 
+        transition: 0.2s; 
+        background: #f8fafc;
+    }
+    
+    .admin-field input:focus, .admin-field textarea:focus { 
+        border-color: var(--primary-color); 
+        outline: none; 
+        background: #fff;
+    }
+
+    .btn-generate { 
+        width: 100%; 
+        padding: 15px; 
+        background: var(--primary-color); 
+        color: #fff; 
+        border: none; 
+        border-radius: 8px; 
+        font-size: 16px;
+        font-weight: 800; 
+        cursor: pointer; 
+        margin-top: 20px; 
+        margin-bottom: 30px;
+        text-transform: uppercase; 
+        transition: 0.3s; 
+        box-shadow: 0 4px 15px rgba(61, 210, 186, 0.3);
+    }
+    
+    .btn-generate:hover { 
+        background: var(--primary-dark); 
+    }
+
+    /* Скрываем сам чек в WebApp, чтобы юзера не отвлекало, он увидит его в PDF */
+    .page { display: none; }
+</style>
+</head>
+
+<body>
+
+<div class="admin-panel">
+    <h2>Данные для чека</h2>
+    
+    <div class="admin-field">
+        <label>Язык</label>
+        <select id="in-lang">
+            <option value="es">Испанский (ES)</option>
+            <option value="en">Английский (EN)</option>
+            <option value="fr">Французский (FR)</option>
+            <option value="it">Итальянский (IT)</option>
+            <option value="pt">Португальский (PT)</option>
+        </select>
+    </div>
+    <div class="admin-field"><label>Ссылка на товар (для QR)</label><input type="text" id="in-link" value="https://wallapop.com/checkout/order/99201"></div>
+    <div class="admin-field"><label>Дата (например: 25 de Mayo de 2024)</label><input type="text" id="in-date" value="25 de Mayo de 2024"></div>
+    <div class="admin-field"><label>Название товара</label><input type="text" id="in-product" value="Sony PlayStation 5 Slim 1TB + DualSense"></div>
+    <div class="admin-field"><label>Цена товара (€)</label><input type="text" id="in-price" value="449,00"></div>
+    <div class="admin-field"><label>Цена доставки (€)</label><input type="text" id="in-delivery" value="6,50"></div>
+    <div class="admin-field"><label>Имя получателя</label><input type="text" id="in-name" value="Ricardo M. Salinas"></div>
+    <div class="admin-field"><label>Адрес доставки</label><textarea id="in-full-address" rows="2">Paseo de la Castellana 112, 5B, 28046 Madrid, España</textarea></div>
+    <div class="admin-field"><label>Телефон покупателя</label><input type="text" id="in-phone" value="+34 601 234 567"></div>
+    <div class="admin-field"><label>Email покупателя</label><input type="text" id="in-email" value="r.salinas@outlook.com"></div>
+    
+    <!-- НОВАЯ КНОПКА ОТПРАВКИ -->
+    <button class="btn-generate" onclick="sendToBot()">ОТПРАВИТЬ В БОТА</button>
+</div>
+
+<!-- СКРИПТ ОТПРАВКИ ДАННЫХ В ТЕЛЕГРАМ -->
+<script>
+    // Инициализация Telegram WebApp
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // Открываем форму на весь экран телефона
+    
+    // Подстраиваем цвета под тему пользователя (если он на темной теме)
+    document.body.style.backgroundColor = tg.themeParams.bg_color || "#f8fafc";
+    document.querySelector('.admin-panel').style.backgroundColor = tg.themeParams.bg_color || "#ffffff";
+    document.body.style.color = tg.themeParams.text_color || "#334155";
+
+    // Функция, которая срабатывает по кнопке
+    function sendToBot() {
+        // Собираем данные со всех полей
+        const data = {
+            lang: document.getElementById('in-lang').value,
+            link: document.getElementById('in-link').value,
+            date: document.getElementById('in-date').value,
+            product: document.getElementById('in-product').value,
+            price: document.getElementById('in-price').value,
+            delivery: document.getElementById('in-delivery').value,
+            name: document.getElementById('in-name').value,
+            address: document.getElementById('in-full-address').value,
+            phone: document.getElementById('in-phone').value,
+            email: document.getElementById('in-email').value
+        };
+        
+        // Отправляем данные боту и автоматически закрываем WebApp
+        tg.sendData(JSON.stringify(data));
+    }
+</script>
+
+</body>
+</html>
